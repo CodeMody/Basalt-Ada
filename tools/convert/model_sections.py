@@ -640,10 +640,13 @@ def fp8_rows_to_bf16(raw: np.ndarray, scale: float) -> bytes:
     """Rows of PLE_DIM FP8 codes times the tensor's scale -> BF16 rows (two bytes a value, rounded once)."""
     with np.errstate(invalid="ignore", over="ignore"):
         lut = _FP8_E4M3_TABLE.astype(np.float64) * np.float64(scale)
-    flat = raw.reshape(-1)
-    if (~np.isfinite(lut))[flat].any():
-        raise ConvertError("the FP8 table holds a non-finite value")
-    return round_bf16_f64(lut[flat]).tobytes()
+        flat = raw.reshape(-1)
+        if (~np.isfinite(lut))[flat].any():
+            raise ConvertError("the FP8 table holds a non-finite value")
+        bits = round_bf16_f64(lut[flat])   # over is ignored: a product past the BF16 max is caught below
+    if ((bits & 0x7FFF) == 0x7F80).any():   # a finite product can still round past the BF16 max to Inf
+        raise ConvertError("the FP8 table overflows BF16")
+    return bits.tobytes()
 
 
 def _ple_job(args):
