@@ -113,6 +113,11 @@ def _bf16_to_f32(u16: np.ndarray) -> np.ndarray:
     return out.view(np.float32)
 
 
+def round_bf16(x: np.ndarray) -> np.ndarray:
+    """float32 values -> BF16 bits (uint16), round to nearest even."""
+    u = np.ascontiguousarray(x, dtype=np.float32).view(np.uint32)
+    return ((u + np.uint32(0x7FFF) + ((u >> np.uint32(16)) & np.uint32(1))) >> np.uint32(16)).astype("<u2")
+
 
 def _build_fp8_e4m3_table() -> np.ndarray:
     """All 256 E4M3 (finite-only, bias 7) codes as float32; the two NaN codes are NaN."""
