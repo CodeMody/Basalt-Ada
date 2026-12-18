@@ -76,7 +76,8 @@ From a Qwen4-MoE checkpoint (no --sections-from; the Qwen4-Exp architecture at t
   --checkpoint DIR   the same NVFP4 safetensors layout as above (transformers' tensor names, per-expert NVFP4 matrices, BF16
                      dense tensors, the n-gram table as NVFP4, FP8, BF16 or F32 shards). The pack has no drafter or vision
                      sections; the architecture is qwen4exp, its widths come from the metadata. The n-gram table is Q8_0
-                     by default, IQ4_NL or BF16 (kept as stored, never requantized) with --ple-q.
+                     by default, IQ4_NL or BF16 (kept as stored, never requantized) with --ple-q; an NVFP4-source table
+                     stays Q8_0 regardless of --ple-q.
 
 From a dense qwen35 NVFP4 checkpoint (no --sections-from; tools/convert/checkpoint_qwen35.py)
   --checkpoint DIR   an NVFP4 checkpoint of a Qwen3.5-family dense model, NVIDIA Model Optimizer's
@@ -690,7 +691,7 @@ def main():
                     help="the PLE n-gram table's rows: iq4_nl (90 B/row, what the engine calls the model's own format "
                          "and 24 GiB smaller), q8_0 (170 B/row, the default; the FP8 source is re-rounded either way) "
                          "or bf16 (two bytes a value, which the engine reads natively: a BF16 source is kept as "
-                         "stored, an F32 or FP8 one is rounded once, never requantized); "
+                         "stored, an F32 or FP8 one is rounded once, never requantized); an NVFP4 source stays Q8_0; "
                          "with --splice PACK, --checkpoint DIR and --out: PACK with its table taken from DIR again")
     ap.add_argument("--requant-dense-q6k", metavar="PACK.basalt",
                     help="copy PACK with its Q8_0 dense projections requantized to Q6_K")
