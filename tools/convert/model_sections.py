@@ -30,7 +30,7 @@ from arch import REGISTRY, for_architecture  # noqa: E402
 from gguf_reader import GGUFFile  # noqa: E402
 from model_file import ModelWriter  # noqa: E402
 from quant_codecs import (IQ4_NL_TABLE, Q6K_BLOCK, Q6K_BYTES, _FP8_E4M3_TABLE, _IQ4_NL_LANES,  # noqa: F401
-                         _IQ4_NL_MID, _bf16_to_f32, fp8_e4m3_table, iq4_nl, q2_0, q6_k, q8_0, round_bf16)
+                         _IQ4_NL_MID, _bf16_to_f32, fp8_e4m3_table, iq4_nl, q2_0, q6_k, q8_0, round_bf16_f64)
 
 
 class ConvertError(Exception):
@@ -639,11 +639,11 @@ def fp8_rows_to_q8_0(raw: np.ndarray, scale: float) -> bytes:
 def fp8_rows_to_bf16(raw: np.ndarray, scale: float) -> bytes:
     """Rows of PLE_DIM FP8 codes times the tensor's scale -> BF16 rows (two bytes a value, rounded once)."""
     with np.errstate(invalid="ignore", over="ignore"):
-        lut = _FP8_E4M3_TABLE * np.float32(scale)
+        lut = _FP8_E4M3_TABLE.astype(np.float64) * np.float64(scale)
     flat = raw.reshape(-1)
     if (~np.isfinite(lut))[flat].any():
         raise ConvertError("the FP8 table holds a non-finite value")
-    return round_bf16(lut[flat]).tobytes()
+    return round_bf16_f64(lut[flat]).tobytes()
 
 
 def _ple_job(args):

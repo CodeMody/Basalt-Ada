@@ -119,6 +119,18 @@ def round_bf16(x: np.ndarray) -> np.ndarray:
     return ((u + np.uint32(0x7FFF) + ((u >> np.uint32(16)) & np.uint32(1))) >> np.uint32(16)).astype("<u2")
 
 
+def round_bf16_f64(x: np.ndarray) -> np.ndarray:
+    """float64 values -> BF16 bits (uint16), round to nearest even.
+
+    The rounding happens on the float64 value, so a product wider than float32's 24
+    significand bits (an E4M3 code times an F32 scale) is rounded once, not twice.
+    """
+    m, e = np.frexp(np.asarray(x, dtype=np.float64))   # x = m * 2^e, m in [0.5, 1)
+    k = np.rint(m * 256.0)                            # significand x 2^7, ties to even
+    xr = k * np.exp2((e - 8).astype(np.float64))      # exact in float64, BF16-representable
+    return round_bf16(xr.astype(np.float32))
+
+
 def _build_fp8_e4m3_table() -> np.ndarray:
     """All 256 E4M3 (finite-only, bias 7) codes as float32; the two NaN codes are NaN."""
     b = np.arange(256)

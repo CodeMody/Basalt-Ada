@@ -51,6 +51,15 @@ class PleFp8Test(unittest.TestCase):
         step = np.abs(ref).max(axis=1, keepdims=True) / 127.0
         self.assertTrue((np.abs(deq - ref) <= step * 0.6 + 1e-9).all())
 
+    def test_bf16_rows_round_the_product_once(self):
+        # E4M3 1.125 (code 0x39) times this F32 scale lands just above the BF16 midpoint between
+        # 1.984375 and 1.9921875: one rounding of the exact product gives 1.9921875 (0x3FFF),
+        # a float32 product rounded twice would give 1.984375 (0x3FFE)
+        scale = 1.7673611640930176
+        codes = np.full((1, S.PLE_DIM), 0x39, dtype=np.uint8)
+        got = np.frombuffer(S.fp8_rows_to_bf16(codes, scale), dtype="<u2")
+        self.assertTrue((got == 0x3FFF).all())
+
     def test_iq4_nl_positive_peak_is_not_clipped(self):
         # the codebook ends at +113 but -127: a block whose largest value is positive takes a negative scale, so the
         # peak lands on -127 instead of being clipped to 113/127 of itself
