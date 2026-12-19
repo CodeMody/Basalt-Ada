@@ -643,7 +643,9 @@ def fp8_rows_to_bf16(raw: np.ndarray, scale: float) -> bytes:
         flat = raw.reshape(-1)
         if (~np.isfinite(lut))[flat].any():
             raise ConvertError("the FP8 table holds a non-finite value")
-        bits = round_bf16_f64(lut[flat])   # over is ignored: a product past the BF16 max is caught below
+        # round the 256-entry lookup once, then index it per row (over is ignored: a product past the BF16 max
+        # rounds to Inf bits in the lookup and is caught below, only for codes present in `raw`)
+        bits = round_bf16_f64(lut)[flat]
     if ((bits & 0x7FFF) == 0x7F80).any():   # a finite product can still round past the BF16 max to Inf
         raise ConvertError("the FP8 table overflows BF16")
     return bits.tobytes()
