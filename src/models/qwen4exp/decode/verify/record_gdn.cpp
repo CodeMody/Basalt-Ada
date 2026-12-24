@@ -98,7 +98,9 @@ bool Verifier::WindowRecorder::gdn(int64_t l, const LayerView& v, bool read_q8, 
             dense_proj(1, wqkv->native_type, wqkv->native_data, v_.xq_, qkv, (int) N, (int) C, n, cs);
             if (!z_fork) dense_proj(2, wg->native_type, wg->native_data, v_.xq_, v_.z_, (int) N, (int) ZV, n, cs);
         }
-        dec_gdn_rec_seg_split(ra, v_.segf_, (size_t) gi * gdn_floats, std::min(n, v_.segf_cap_), std::min(n, kVerifySegMaxT), n, cs, nullptr, 0, 0,
+        // max_n clamps to the split kernel's own bound (kSegMaxT), not kVerifySegMaxT: n is the window's total, which
+        // may sit above one segment, and the kernel's guard and widest template hold kSegMaxT rows a segment
+        dec_gdn_rec_seg_split(ra, v_.segf_, (size_t) gi * gdn_floats, std::min(n, v_.segf_cap_), std::min(n, kernels::kSegMaxT), n, cs, nullptr, 0, 0,
                               v_.gab_, !z_fork);
         if (z_fork) {
             cudaStreamWaitEvent(cs, v_.ev_join_, 0);
